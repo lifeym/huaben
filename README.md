@@ -84,11 +84,11 @@ Create `hello.hb` (executable scripts enter at `def main`):
 ```haskell
 -- hello.hb
 def greet = \target items -> %"
-Hello \${target}!
+Hello ${target}!
 @if (hb.list.len items > 0)
 Today's tasks:
 @for (item in items)
-  - [ ] \${item}
+  - [ ] ${item}
 @end
 @else
 All clear!
@@ -147,12 +147,12 @@ def win_path = 'C:\Windows\System32\drivers\etc\hosts'
 def with_quote = %'It's a raw string with a single quote'%
 def widened_raw = %%'Contains '% delimiter safely'%%
 
--- 2. Template Strings: supports ... interpolation (\${ to escape) and @ directives (@@ to escape)
-def greeting = "Hello \${user.name}, backslash \ stays literal!"
+-- 2. Template Strings: supports ... interpolation ($${ to escape) and @ directives (@@ to escape)
+def greeting = "Hello ${user.name}, backslash \ stays literal!"
 def doc = %"
-She said "Hi \${user.name}!"
+She said "Hi ${user.name}!"
 @for (n in hb.list.range 1 4)
-  * Item #\${n}
+  * Item #${n}
 @end
 "%
 ```
@@ -166,20 +166,20 @@ Mint unforgeable nominal types with `brand`, construct sealed literals via `mark
 def (sql, _, unseal_sql) = brand { name = "Sql" }
 
 def query_user = \user_input ->
-  sql::%"SELECT * FROM users WHERE name = \${user_input}"%
+  sql::%"SELECT * FROM users WHERE name = ${user_input}"%
 
 def render_sql = \q ->
   (unseal_sql q) {
     init = { query = "", params = [] },
-    onText = \acc txt -> { query = "acc.query{txt}", params = acc.params },
-    onInterp = \acc val -> { query = "\${acc.query}?", params = acc.params ++ [val] }
+    onText = \acc txt -> { query = "${acc.query}${txt}", params = acc.params },
+    onInterp = \acc val -> { query = "${acc.query}?", params = acc.params ++ [val] }
   }
 
 def main =
   let evil = "admin' OR '1'='1",
       res = render_sql (query_user evil)
-  in "SQL: \({res.query} \vert{} Params:\){hb.str res.params}"
-  -- Output => SQL: SELECT * FROM users WHERE name = ? | Params: ["admin' OR '1'='1"]
+  in %"SQL: ${res.query} | Params: ${hb.str res.params}"%
+  -- Output => SQL: SELECT * FROM users WHERE name = ? | Params: [%'admin' OR '1'='1'%]
 ```
 
 ### 4. Static Module Imports
