@@ -1,5 +1,41 @@
 # Revision history for huaben, stdlib, and tihua
 
+## 0.3.0 (2027-01-01)
+
+### ⚠️ Breaking Changes
+
+* **Binary-First & Scoped Networking (`os/net`)**:
+  * Renamed `os.net.listen` and `connect` to `tcpListen` (returning `{ fd, port }`) and `tcpConnect`, requiring an explicit `ResScope` (`hb.res.with`) to guarantee deterministic socket cleanup.
+  * Sealed socket descriptors as unforgeable `Socket` branded values to prevent integer handle guessing; `read`, `write`, and `writeAll` now operate natively on `Bytes` buffers.
+* **Process & Environment API Renames**:
+  * Renamed `os.process.exec` to `os.process.capture` (piped output capture) and introduced TTY-attached `os.process.run`.
+  * Renamed `os.env.getVar` and `os.env.getVarOr` to `os.env.get` and `os.env.getOr`.
+* **Base64 Relocation**: Moved `base64Encode` and `base64Decode` from `std/hash` to `std/bytes` (`toBase64` / `fromBase64`) operating directly on `Bytes`.
+
+### ✨ Features
+
+* **First-Class `Bytes` & Binary Pattern Matching**:
+  * Added the immutable `Bytes` value type alongside `%[ 0x89, 'PNG', 0x0D, 0x0A ]` byte array literals, `0x` hexadecimal and `0b` binary integer literals, `hb.bytes.*` zero-copy primitives, and `os.fs.readBytes` / `writeBytes`.
+  * Added backtrack-free binary slice pattern matching (`%[ 0x01, cmd, ..payload ]`), `std/bytes` (native Hex/Base64 codecs and big/little-endian integer readers/writers), and strict UTF-8 validation at source load boundaries (`LE001`).
+* **Deterministic String Affix Pattern Matching**:
+  * Added non-overlapping prefix, suffix, and circumfix string destructuring in `match ... end` (`'Bearer ' <> tok`, `base <> '.hb'`, `'[' <> body <> ']'`).
+* **Deterministic Resource Scopes & Structured Exceptions**:
+  * Added `hb.res.with` (`ResScope`) for guaranteed resource cleanup across exceptions and sandbox traps, plus opaque `HostBrand` handle sealing in the FFI layer.
+* **Tail-Call Optimization (TCO) & Runtime Resource Guards**:
+  * Implemented O(1)-space trampoline TCO with configurable tail trace limits (`rlMaxTailTrace = 0` for zero-overhead MCU mode), step quotas (`FE002`), and non-tail call depth guards (`FE003`).
+  * Added memory amplification limits (`rlMaxOutputBytes` and `rlMaxCollectionLen` -> `FE001`) and monotonic local `maxSteps` quotas in `jail` policies (`RE037` / `JE003`).
+* **Bitwise Primitives, HTTP Stack & Dynamic Plugins**:
+  * Added `hb.bits` bitwise operations, `os/net` TCP networking, `os/http` pure functional web server (`bytesResponse`, `textResponse`, `jsonResponse`, `fileResponse`), `std/hash` (SHA-256), and `hb.plugin` dynamic loading.
+* **CLI Tooling & Package Dependency Auditing**:
+  * Added `init` and `check` CLI commands, flat package dependency resolution, capability profiles (`--caps`), and transitive permission auditing.
+
+### 🐛 Bug Fixes & Refactoring
+
+* Fixed `Taskfile.hb` self-hosted execution issues, improved `os/task` internal scheduling, and updated REPL documentation for `os/task` and new stdlib modules.
+* Standardized structured `HostKindError` categories (`NotFound`, `PermissionDenied`, `InvalidSocket`, `EndOfFile`, etc.) across all `os/*` modules.
+* Decoupled evaluator internals into orthogonal `Config`, `Env`, and `State` layers and hardened the black-box FFI boundary.
+
+
 ## 0.2.0 (2026-12-20)
 
 ### Breaking Changes & Refactor

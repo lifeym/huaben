@@ -5,10 +5,10 @@ English | [简体中文](./README_zh-CN.md)
 > **"Huaben" defines the pattern; "Tihua" weaves the text.**  
 > *“花本”定其纹，“提花”织其文。*
 
-**Huaben (花本)** is a deterministic-by-default functional microkernel programming language designed for automation scripting, secure sandboxing, code generation, and embedded control. It natively provides generative nominal sealing (`brand`), a single unshadowable kernel root of trust (`hb`), opt-in region-scoped mutability, and orthogonal template strings.  
+**Huaben (花本)** is a deterministic-by-default functional microkernel programming language designed for automation scripting, secure sandboxing, code generation, and embedded control. It natively provides nominal algebraic data types (`data`) with deterministic pattern matching (`match ... end`), generative nominal sealing (`brand`), a single unshadowable kernel root of trust (`hb`), deterministic resource scopes (`ResScope`), and orthogonal string/byte literals.  
 **Tihua (提花)** is the official command-line runtime (CLI) and interactive REPL built on top of Huaben, bundled with a desktop scripting standard library and a fine-grained capability sandbox.
 
-> 🚧 **Project Status: Alpha Prototype (Core Syntax Finalized)**  
+> 🚧 **Project Status: Alpha Prototype (Core Grammar & Type System Finalized)**  
 > The current interpreter and standard library are implemented in Haskell to validate language semantics, ahead of a planned evolution to a Bytecode VM and a pure Rust `#![no_std]` microkernel port (capable of targeting resource-constrained embedded devices).  
 > Download the prebuilt `tihua` binary from the **[Releases](../../releases)** page to try it out, and feel free to open an **Issue** for bug reports, edge cases, or language design feedback!
 
@@ -31,12 +31,13 @@ This aligns naturally with the layered architecture of the project:
 
 ## ✨ Key Features
 
-* **🔒 Deterministic-by-Default & Single Root of Trust (`hb`)**: Strict evaluation by default for predictable execution order. All pure built-in primitives live under the unshadowable reserved keyword `hb` (e.g., `hb.list.fold`, `hb.dict.get`), guaranteeing zero spoofing or shadowing in any scope.
-* **🛡️ Generative Nominal Sealing (`brand`)**: Without heavy OOP class hierarchies, separate `(mark, seal, unseal)` capabilities and `mark::literal` syntax isolate trusted source literals from untrusted runtime input, supporting custom `validate`, `eq`, `hash`, and `show` hooks to prevent injection and type confusion at the kernel level.
-* **📐 Zero-Semicolon, Zero-Backslash & Orthogonal Syntax**: No semicolons `;` and no backslash `\` escaping anywhere in the language; `--` denotes comments and `::` is dedicated to seal qualification. Symmetric percent-widened delimiters (`'...'` / `%'...'%` and `"..."` / `%"..."%`) unify single-line and multi-line strings while eliminating whitespace-sensitive drift.
+* **🔒 Deterministic-by-Default & Single Root of Trust (`hb`)**: Strict evaluation by default for predictable execution order. All pure built-in primitives live under the unshadowable reserved keyword `hb` (e.g., `hb.list.fold`, `hb.dict.get`, `hb.bytes.slice`), guaranteeing zero spoofing or shadowing in any scope.
+* **🧩 Nominal Algebraic Data Types (`data`) & Backtrack-Free Pattern Matching (`match ... end`)**: Declare nominal sum types with static exhaustiveness checking, nested container destructuring, deterministic string prefix/suffix matching (`'Bearer ' <> tok`, `base <> '.hb'`), and binary slice matching (`%[ 0x89, 'PNG', ..rest ]`).
+* **🛡️ Generative Nominal Sealing (`brand`)**: Without heavy OOP class hierarchies, separate `(mark, seal, unseal)` capabilities and `mark::literal` syntax isolate trusted source literals from untrusted runtime input, supporting consumer-side `eq`, `hash`, and `show` hooks to prevent injection and type confusion at the kernel level.
+* **📐 Zero-Semicolon, Zero-Backslash & Orthogonal Literals**: No semicolons `;` and no backslash `\` escaping anywhere in the language; `--` denotes comments and `::` is dedicated to seal qualification. A symmetric percent matrix unifies extended structures: `'...'` / `%'...'%` (raw UTF-8 text), `"..."` / `%"..."%` (template strings), `%{...}` (dynamic maps), and `%[...]` (immutable raw `Bytes` mixing `0x`/`0b` integers and static raw strings).
 * **🧵 First-Class Template Strings & Control Flow**: All double-quoted/percent template strings natively support `${...}` interpolation and line-leading `@let`, `@if`, `@elif`, `@else`, and `@for` directives, pairing with `brand` for lazy dual-channel safe rendering.
 * **📦 Fine-Grained Capability Sandbox (`--sandbox` / `--caps`)**: Run untrusted codegen scripts in a strict pure sandbox (stripping all filesystem, network, and process side effects), or tailor module permissions via `--allow` and `--deny`.
-* **⚖️ Pay-as-you-go State Model (Planned)**: Zero global state and immutability by default; when local or cross-coroutine mutable state is needed, explicit `region` scopes allocate lifecycle- and ownership-guarded `Cell` and `Atom` slots.
+* **⚖️ Explicit Region State & Deterministic Resource Scopes**: Zero global state and immutability by default; when local or cross-coroutine mutable state is needed, explicit `hb.region` scopes allocate lifecycle- and ownership-guarded `Cell` and `Atom` slots, while external handles (such as `os/net` sockets) bind deterministically to `ResScope` (`hb.res.with`) as unforgeable sealed values.
 
 ---
 
@@ -52,7 +53,7 @@ This aligns naturally with the layered architecture of the project:
 Run `tihua` without arguments to enter the interactive REPL. Use `:m` and `:i` to inspect available modules, type signatures, and summaries right inside the terminal:
 
 ```text
-\$ tihua
+$ tihua
 hb> :h
 REPL Commands:
   :help, :h          Show this help message
@@ -122,14 +123,15 @@ tihua --caps pure,timer --deny os.fs script.hb
 
 ```haskell
 -- Top-level bindings (no semicolons; optional trailing commas in collections)
-def nums = [1, 2, 3, 4, 5]                     -- List
-def user = { name = "Alice", age = 30 }        -- Record (static fields)
-def pair = ("acme", 1001)                      -- Tuple (at least 2 elements)
-def meta = %{ "env" => "prod", "ver" => 1 }    -- Dict (dynamic hash map)
+def nums  = [1, 2, 3, 4, 5]                     -- List
+def user  = { name = "Alice", age = 30 }        -- Record (static fields)
+def pair  = ("acme", 1001)                      -- Tuple (at least 2 elements)
+def meta  = %{ "env" => "prod", "ver" => 1 }    -- Dict (dynamic hash map)
+def magic = %[ 0x89, 'PNG', 0x0D, 0x0A ]        -- Bytes (immutable raw byte sequence)
 
 -- Curried functions, nested destructuring & pipeline |>
 def add = \a b -> a + b
-def describe = \{ name, age } -> "name ({age})"
+def describe = \{ name, age } -> "${name} (${age})"
 
 def total =
   nums
@@ -147,7 +149,7 @@ def win_path = 'C:\Windows\System32\drivers\etc\hosts'
 def with_quote = %'It's a raw string with a single quote'%
 def widened_raw = %%'Contains '% delimiter safely'%%
 
--- 2. Template Strings: supports ... interpolation ($${ to escape) and @ directives (@@ to escape)
+-- 2. Template Strings: supports ${...} interpolation ($${ to escape) and @ directives (@@ to escape)
 def greeting = "Hello ${user.name}, backslash \ stays literal!"
 def doc = %"
 She said "Hi ${user.name}!"
@@ -157,7 +159,20 @@ She said "Hi ${user.name}!"
 "%
 ```
 
-### 3. Nominal Sealing (`brand`): Preventing SQL Injection
+### 3. Algebraic Data Types (`data`) & Pattern Matching (`match ... end`)
+
+```haskell
+data Packet = Auth _ | RawBytes _ | Invalid
+
+def parse = \input ->
+  match input
+    | 'Bearer ' <> token if token != '' -> Auth token
+    | %[ 0x01, cmd, ..payload ]         -> RawBytes (cmd, payload)
+    | _                                 -> Invalid
+  end
+```
+
+### 4. Nominal Sealing (`brand`): Preventing SQL Injection
 
 Mint unforgeable nominal types with `brand`, construct sealed literals via `mark::literal`, and parameterize dynamic inputs automatically using the dual-channel left-fold template renderer:
 
@@ -178,18 +193,18 @@ def render_sql = \q ->
 def main =
   let evil = "admin' OR '1'='1",
       res = render_sql (query_user evil)
-  in %"SQL: ${res.query} | Params: ${hb.str res.params}"%
+  in %"SQL: \({res.query} \vert{} Params:\){hb.str res.params}"%
   -- Output => SQL: SELECT * FROM users WHERE name = ? | Params: [%'admin' OR '1'='1'%]
 ```
 
-### 4. Static Module Imports
+### 5. Static Module Imports
 
 ```haskell
 import 'std/string' as str
 import 'os/env' as env
 
 def main =
-  let host = env.getVarOr '127.0.0.1' 'APP_HOST',
+  let host = env.getOr '127.0.0.1' 'APP_HOST',
       parts = str.split '.' host
   in hb.str parts
 ```

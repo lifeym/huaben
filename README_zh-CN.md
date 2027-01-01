@@ -5,10 +5,10 @@
 > **“花本”定其纹，“提花”织其文。**  
 > *Patterns defined, textiles rendered.*
 
-**Huaben（花本）** 是一门默认确定性（Deterministic-by-Default）的函数式微内核编程语言，专为自动化脚本、安全沙箱、代码生成及嵌入式控制而设计。它原生提供生成式名义印章（`brand`）、单一不可遮蔽内核信任根（`hb`）、按需显式的区域隔离状态以及正交模板字符串。  
+**Huaben（花本）** 是一门默认确定性（Deterministic-by-Default）的函数式微内核编程语言，专为自动化脚本、安全沙箱、代码生成及嵌入式控制而设计。它原生提供名义代数数据类型（`data`）与确定性模式匹配（`match ... end`）、生成式名义印章（`brand`）、单一不可遮蔽内核信任根（`hb`）、确定性资源作用域（`ResScope`）以及正交字符串/字节流字面量。  
 **Tihua（提花）** 是基于 Huaben 构建的官方命令行运行时（CLI）与交互式 REPL，内置桌面脚本标准库与细粒度能力沙箱，开箱即用。
 
-> 🚧 **项目状态：Alpha 原型验证期（核心文法已定型）**  
+> 🚧 **项目状态：Alpha 原型验证期（核心文法与类型体系已定型）**  
 > 当前解释器与标准库基于 Haskell 完成验证，下一步将演进至字节码虚拟机与纯 Rust `#![no_std]` 微内核移植（支持裁剪至资源受限的嵌入式设备）。  
 > 欢迎前往 **[Releases](../../releases)** 页面下载对应平台的 `tihua` 可执行文件直接体验，随时在 **Issues** 中反馈 Bug、边缘用例或讨论语法设计！
 
@@ -31,12 +31,13 @@
 
 ## ✨ 核心特性
 
-* **🔒 默认确定性与单一信任根 (`hb`)**：默认采用严格求值（所见即所得的执行时序）；所有内置纯内核原语收拢在不可遮蔽保留字 `hb` 下（如 `hb.list.fold`、`hb.dict.get`），任何作用域均无法篡改或掉包，代码审计一目了然。
-* **🛡️ 生成式名义印章 (`brand`)**：无需繁重的 OOP 类体系，通过三权分立的 `(mark, seal, unseal)` 能力与 `mark::literal` 字面量隔离可信输入与外部动态数据，支持自定义 `validate`、`eq`、`hash`、`show` 协议，从语言层杜绝注入与类型混淆。
-* **📐 零分号、零反斜杠与正交语法**：全语言废除分号 `;` 与反斜杠 `\` 转义，以 `--` 作为注释，`::` 专用于印章限定；通过对称百分号加宽定界符（`'...'` / `%'...'%` 与 `"..."` / `%"..."%`）统一单行与多行字符串，彻底消除字符转义与空白敏感漂移。
+* **🔒 默认确定性与单一信任根 (`hb`)**：默认采用严格求值（所见即所得的执行时序）；所有内置纯内核原语收拢在不可遮蔽保留字 `hb` 下（如 `hb.list.fold`、`hb.dict.get`、`hb.bytes.slice`），任何作用域均无法篡改或掉包，代码审计一目了然。
+* **🧩 名义代数数据类型（`data`）与零回溯模式匹配（`match ... end`）**：支持携带静态穷尽性检查的 `data` 变体声明，支持嵌套容器解构、确定性字符串前后缀匹配（`'Bearer ' <> tok`、`base <> '.hb'`）以及二进制切片匹配（`%[ 0x89, 'PNG', ..rest ]`）。
+* **🛡️ 生成式名义印章 (`brand`)**：无需繁重的 OOP 类体系，通过三权分立的 `(mark, seal, unseal)` 能力与 `mark::literal` 字面量隔离可信输入与外部动态数据，支持消费期 `eq`、`hash`、`show` 协议钩子，从语言层杜绝注入与类型混淆。
+* **📐 零分号、零反斜杠与正交数据字面量**：全语言废除分号 `;` 与反斜杠 `\` 转义，以 `--` 作为注释，`::` 专用于印章限定；对称百分号矩阵统一扩展结构：`'...'` / `%'...'%`（纯原始 UTF-8 文本）、`"..."` / `%"..."%`（模板字符串）、`%{...}`（动态字典）以及 `%[...]`（不可变原始字节流 `Bytes`，支持 `0x`/`0b` 与静态字符混编）。
 * **🧵 一等模板字符串与控制流**：所有双引号/百分号模板字符串均原生支持 `${...}` 插值与行首 `@let`、`@if`、`@elif`、`@else`、`@for` 控制流，并与印章系统结合支持惰性双通道安全渲染。
 * **📦 细粒度能力沙箱 (`--sandbox` / `--caps`)**：支持在纯确定性沙箱模式下执行不可信的 CodeGen 脚本（剥离所有文件、网络与进程副作用），或通过 `--allow` / `--deny` 精确裁剪外部模块权限。
-* **⚖️ Pay-as-you-go 状态模型（规划中）**：默认零全局状态、不可变优先；需要局部或跨协程可变状态时，通过显式作用域 `region` 分配受生命周期与所有权保护的 `Cell` 与 `Atom`，由开发者显式掌控状态边界。
+* **⚖️ 显式区域隔离与确定性资源管理**：默认零全局状态、不可变优先；需要局部或跨协程可变状态时，通过显式 `hb.region` 分配受生命周期与所有权保护的 `Cell` 与 `Atom`；外部句柄（如 `os/net` 套接字）统一绑定确定性 `ResScope`（`hb.res.with`）并封装为不可伪造印章，彻底杜绝泄漏与伪造越权。
 
 ---
 
@@ -49,10 +50,10 @@
 
 ### 2. 交互式 REPL 与内置文档自省
 
-直接运行 `tihua` 即可进入交互式 REPL。由于完整文档仍在编写中，推荐直接在 REPL 中使用 `:m` 和 `:i` 随时查看所有可用模块、函数签名与简短说明：
+直接运行 `tihua` 即可进入交互式 REPL。推荐直接在 REPL 中使用 `:m` 和 `:i` 随时查看所有可用模块、函数签名与简短说明：
 
 ```text
-\$ tihua
+$ tihua
 hb> :h
 REPL Commands:
   :help, :h          Show this help message
@@ -122,14 +123,15 @@ tihua --caps pure,timer --deny os.fs script.hb
 
 ```haskell
 -- 模块顶层绑定（无分号，集合支持可选尾随逗号）
-def nums = [1, 2, 3, 4, 5]                     -- List 列表
-def user = { name = "Alice", age = 30 }        -- Record 静态记录
-def pair = ("acme", 1001)                      -- Tuple 元组（至少 2 个元素，无单元素元组）
-def meta = %{ "env" => "prod", "ver" => 1 }    -- Dict 动态哈希映射
+def nums  = [1, 2, 3, 4, 5]                     -- List 列表
+def user  = { name = "Alice", age = 30 }        -- Record 静态记录
+def pair  = ("acme", 1001)                      -- Tuple 元组（至少 2 个元素）
+def meta  = %{ "env" => "prod", "ver" => 1 }    -- Dict 动态哈希映射
+def magic = %[ 0x89, 'PNG', 0x0D, 0x0A ]        -- Bytes 不可变原始字节流
 
 -- 柯里化函数、嵌套解构与管道操作符 |>
 def add = \a b -> a + b
-def describe = \{ name, age } -> "name ({age})"
+def describe = \{ name, age } -> "${name} (${age})"
 
 def total =
   nums
@@ -147,7 +149,7 @@ def win_path = 'C:\Windows\System32\drivers\etc\hosts'
 def with_quote = %'It's a raw string with single quote'%
 def widened_raw = %%'Contains '% delimiter safely'%%
 
--- 2. 模板字符串（Template String）：支持 ... 插值（$${ 逃逸）与行首 @ 指令（@@ 逃逸）
+-- 2. 模板字符串（Template String）：支持 ${...} 插值（$${ 逃逸）与行首 @ 指令（@@ 逃逸）
 def greeting = "Hello ${user.name}, backslash \ stays literal!"
 def doc = %"
 She said "Hi ${user.name}!"
@@ -157,7 +159,20 @@ She said "Hi ${user.name}!"
 "%
 ```
 
-### 3. 印章系统 (`brand`)：防 SQL 注入实战
+### 3. 代数数据类型（`data`）与确定性模式匹配（`match ... end`）
+
+```haskell
+data Packet = Auth _ | RawBytes _ | Invalid
+
+def parse = \input ->
+  match input
+    | 'Bearer ' <> token if token != '' -> Auth token
+    | %[ 0x01, cmd, ..payload ]         -> RawBytes (cmd, payload)
+    | _                                 -> Invalid
+  end
+```
+
+### 4. 印章系统 (`brand`)：防 SQL 注入实战
 
 通过 `brand` 铸造不可伪造的生成式名义类型，使用 `mark::literal` 构造印章字面量，并利用惰性模板的双通道左折叠渲染器自动参数化外部输入：
 
@@ -183,14 +198,14 @@ def main =
   -- 输出 => SQL: SELECT * FROM users WHERE name = ? | Params: [%'admin' OR '1'='1'%]
 ```
 
-### 4. 模块导入（静态声明）
+### 5. 模块导入（静态声明）
 
 ```haskell
 import 'std/string' as str
 import 'os/env' as env
 
 def main =
-  let host = env.getVarOr '127.0.0.1' 'APP_HOST',
+  let host = env.getOr '127.0.0.1' 'APP_HOST',
       parts = str.split '.' host
   in hb.str parts
 ```
